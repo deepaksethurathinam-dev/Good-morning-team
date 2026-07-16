@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Good Morning Card</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  .wrapper { width: 100%; max-width: 540px; }
+  h2 { font-size: 18px; font-weight: 500; color: #1a1a2e; margin-bottom: 1.25rem; text-align: center; }
+
+  .card {
+    border-radius: 16px;
+    padding: 2rem 1.75rem;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+    transition: background 0.4s;
+  }
+  .card .circle1 {
+    position: absolute; top: -30px; right: -30px;
+    width: 120px; height: 120px; border-radius: 50%; opacity: 0.15;
+  }
+  .card .circle2 {
+    position: absolute; bottom: -20px; left: -20px;
+    width: 80px; height: 80px; border-radius: 50%; opacity: 0.10;
+  }
+  .card-label { font-weight: 500; font-size: 13px; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .card-date { font-size: 12px; margin-bottom: 20px; }
+  .card-quote { font-size: 18px; font-style: italic; line-height: 1.6; margin-bottom: 12px; }
+  .card-author { font-size: 13px; font-weight: 500; }
+  .card-custom { margin-top: 16px; padding-top: 14px; font-size: 13px; line-height: 1.6; }
+  .card-footer { margin-top: 22px; font-size: 12px; }
+  .loading { font-size: 16px; opacity: 0.6; min-height: 80px; display: flex; align-items: center; }
+
+  .add-msg-btn {
+    width: 100%; padding: 10px 14px; border-radius: 8px;
+    border: 1px dashed #aaa; background: none; font-size: 13px;
+    color: #555; cursor: pointer; text-align: left; margin-bottom: 1rem;
+    font-family: inherit;
+  }
+  .add-msg-btn:hover { border-color: #777; color: #333; }
+  textarea {
+    width: 100%; border-radius: 8px; border: 1px solid #ccc;
+    padding: 10px 12px; font-size: 13px; font-family: inherit;
+    color: #1a1a2e; background: #fff; resize: vertical;
+    margin-bottom: 8px;
+  }
+  .done-btn {
+    padding: 6px 16px; border-radius: 6px; border: none;
+    background: #1a1a2e; color: #fff; font-size: 13px; cursor: pointer;
+    font-family: inherit; margin-bottom: 1rem;
+  }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .actions button {
+    flex: 1; min-width: 130px; padding: 11px 0; border-radius: 8px;
+    font-size: 14px; cursor: pointer; font-family: inherit; font-weight: 500;
+    transition: opacity 0.2s;
+  }
+  .actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-copy { border: none; background: #1a1a2e; color: #fff; }
+  .btn-copy.copied { background: #2d6a4f; }
+  .btn-theme { border: 1px solid #ccc; background: #fff; color: #1a1a2e; }
+  .btn-new { border: 1px solid #ccc; background: #fff; color: #1a1a2e; }
+  .hint { color: #999; font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <h2>🌅 Daily Good Morning Card</h2>
+
+  <!-- Card -->
+  <div class="card" id="card">
+    <div class="circle1" id="c1"></div>
+    <div class="circle2" id="c2"></div>
+    <div class="card-label" id="cardLabel">🌅 GOOD MORNING, TEAM</div>
+    <div class="card-date" id="cardDate"></div>
+    <div id="quoteArea" class="loading">Fetching today's quote…</div>
+    <div class="card-custom" id="cardCustom" style="display:none;"></div>
+    <div class="card-footer" id="cardFooter">Have a wonderful and productive day! 🚀</div>
+  </div>
+
+  <!-- Custom message -->
+  <button class="add-msg-btn" id="addMsgBtn" onclick="startEdit()">
+    ✏️ Add a personal message from you (optional)…
+  </button>
+  <div id="editArea" style="display:none;">
+    <textarea id="customInput" rows="2" placeholder="e.g. Let's crush today's sprint! Team sync at 10am."></textarea>
+    <button class="done-btn" onclick="doneEdit()">Done</button>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn-copy" id="copyBtn" onclick="copyMsg()" disabled>📋 Copy message</button>
+    <button class="btn-theme" onclick="nextTheme()">🎨 Change theme</button>
+    <button class="btn-new" id="newBtn" onclick="fetchQuote()">🔄 New quote</button>
+  </div>
+  <p class="hint">Save as good-morning.html · Open in Edge · Copy and paste into WhatsApp, Teams, or Email</p>
+</div>
+
+<script>
+const themes = [
+  { bg: "#1a1a2e", accent: "#e94560", text: "#ffffff", sub: "#a0a0c0" },
+  { bg: "#0f4c75", accent: "#ffe066", text: "#ffffff", sub: "#b8d8f8" },
+  { bg: "#2d6a4f", accent: "#f4a261", text: "#ffffff", sub: "#b7e4c7" },
+  { bg: "#6a0572", accent: "#f9c74f", text: "#ffffff", sub: "#e0b3e8" },
+  { bg: "#b5451b", accent: "#ffd166", text: "#ffffff", sub: "#f4c5b0" },
+  { bg: "#2b2d42", accent: "#ef233c", text: "#ffffff", sub: "#a0a0b0" },
+];
+
+const fallback = [
+  { quote: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+  { quote: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+  { quote: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" },
+  { quote: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+  { quote: "Act as if what you do makes a difference. It does.", author: "William James" },
+  { quote: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+  { quote: "In the middle of every difficulty lies opportunity.", author: "Albert Einstein" },
+];
+
+function dayIndex() {
+  return Math.floor((new Date() - new Date("2024-01-01")) / 86400000);
+}
+
+let themeIdx = dayIndex() % themes.length;
+let currentQuote = null;
+
+function applyTheme() {
+  const t = themes[themeIdx];
+  const card = document.getElementById("card");
+  card.style.background = t.bg;
+  document.getElementById("c1").style.background = t.accent;
+  document.getElementById("c2").style.background = t.accent;
+  document.getElementById("cardLabel").style.color = t.accent;
+  document.getElementById("cardDate").style.color = t.sub;
+  document.getElementById("cardFooter").style.color = t.sub;
+  if (currentQuote) renderQuote(currentQuote, t);
+  const custom = document.getElementById("cardCustom");
+  custom.style.color = t.sub;
+  custom.style.borderTop = `1px solid ${t.accent}44`;
+}
+
+function renderQuote(q, t) {
+  t = t || themes[themeIdx];
+  const area = document.getElementById("quoteArea");
+  area.innerHTML = `
+    <div class="card-quote" style="color:${t.text}">"${q.quote}"</div>
+    <div class="card-author" style="color:${t.accent}">— ${q.author}</div>
+  `;
+}
+
+function getTodayStr() {
+  return new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+}
+
+async function fetchQuote() {
+  document.getElementById("quoteArea").innerHTML = `<div class="loading" style="color:${themes[themeIdx].text};opacity:0.6">Fetching today's quote…</div>`;
+  document.getElementById("copyBtn").disabled = true;
+  document.getElementById("newBtn").disabled = true;
+  const tones = ["motivational and energetic", "calm and reflective", "fun and lighthearted"];
+  const tone = tones[dayIndex() % tones.length];
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: `Give me a single ${tone} quote for a morning team message. Return ONLY valid JSON, no markdown: {"quote":"...","author":"..."}` }]
+      })
+    });
+    const data = await res.json();
+    const txt = (data.content || []).find(b => b.type === "text")?.text || "";
+    currentQuote = JSON.parse(txt.replace(/```json|```/g, "").trim());
+  } catch {
+    currentQuote = fallback[dayIndex() % fallback.length];
+  }
+  renderQuote(currentQuote);
+  document.getElementById("copyBtn").disabled = false;
+  document.getElementById("newBtn").disabled = false;
+}
+
+function nextTheme() {
+  themeIdx = (themeIdx + 1) % themes.length;
+  applyTheme();
+}
+
+function startEdit() {
+  document.getElementById("addMsgBtn").style.display = "none";
+  document.getElementById("editArea").style.display = "block";
+  document.getElementById("customInput").focus();
+}
+
+function doneEdit() {
+  const val = document.getElementById("customInput").value.trim();
+  const btn = document.getElementById("addMsgBtn");
+  const custom = document.getElementById("cardCustom");
+  btn.textContent = val ? `✏️ ${val}` : "✏️ Add a personal message from you (optional)…";
+  btn.style.display = "block";
+  document.getElementById("editArea").style.display = "none";
+  if (val) {
+    custom.textContent = `💬 ${val}`;
+    custom.style.display = "block";
+  } else {
+    custom.style.display = "none";
+  }
+  applyTheme();
+}
+
+function copyMsg() {
+  const q = currentQuote;
+  if (!q) return;
+  const msg = document.getElementById("customInput").value.trim();
+  const extra = msg ? `\n\n💬 ${msg}` : "";
+  const text = `🌅 Good Morning, Team!\n\n"${q.quote}"\n— ${q.author}\n${extra}\n\nHave a wonderful and productive day! 🚀\n📅 ${getTodayStr()}`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById("copyBtn");
+    btn.textContent = "✅ Copied!";
+    btn.classList.add("copied");
+    setTimeout(() => { btn.textContent = "📋 Copy message"; btn.classList.remove("copied"); }, 2000);
+  });
+}
+
+// Init
+document.getElementById("cardDate").textContent = getTodayStr();
+applyTheme();
+fetchQuote();
+</script>
+</body>
+</html>
