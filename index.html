@@ -1,0 +1,26 @@
+async function fetchQuote() {
+  document.getElementById("quoteArea").innerHTML = `<div class="loading" ...>Fetching today's quote…</div>`;
+  document.getElementById("copyBtn").disabled = true;
+  document.getElementById("newBtn").disabled = true;
+  const tones = ["motivational and energetic", "calm and reflective", "fun and lighthearted"];
+  const tone = tones[dayIndex() % tones.length];
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: `Give me a single ${tone} quote for a morning team message. Return ONLY valid JSON, no markdown: {"quote":"...","author":"..."}` }]
+      })
+    });
+    const data = await res.json();
+    const txt = (data.content || []).find(b => b.type === "text")?.text || "";
+    currentQuote = JSON.parse(txt.replace(/```json|```/g, "").trim());
+  } catch {
+    currentQuote = fallback[dayIndex() % fallback.length];
+  }
+  renderQuote(currentQuote);
+  document.getElementById("copyBtn").disabled = false;
+  document.getElementById("newBtn").disabled = false;
+}
